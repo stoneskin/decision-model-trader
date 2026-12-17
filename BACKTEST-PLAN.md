@@ -27,10 +27,16 @@
 
 ## 3. 模型臂
 
-- **A 臂（决策模型）**：本地小模型输出 P(涨)。首选 Strands Decider 2B
-  （见 `BRIEF.md` 第 7 节核验）；Jev（OpenRouter decisions 端点）作同层候选
-  或对照组。注意 Strands Decider 上下文窗口 4,096 tokens，每小时输入的状态
-  必须装得进 4K。
+- **A 臂（决策模型）**：本地小模型输出 P(涨)。首选 Nemotron 3.5 Decision
+  （开源权重 8.49B，NVFP4 本地跑，128K 上下文；选型决定见 `BRIEF.md`
+  第 11 节）。Strands Decider 2B 降为同题基线臂（核验见 `BRIEF.md` 第 7 节；
+  上下文窗口 4,096 tokens，基线臂的每小时状态须装得进 4K，A 臂与基线臂
+  用同一份状态构造，保证同题可比）。
+- **云端筛选组（不进回测管线）**：OpenRouter 五家（Gemini Decision 2 /
+  Liquid d1.3-ultra / Perplexity Decider v1.3 / Jev 1.14 /
+  Microsoft-Decision-1.1）只用公开行情 + 脱敏/合成 state 做 A/B 筛选，
+  看 Brier / ECE 校准与方向命中；不带真实持仓与策略参数，闭源胜者只作
+  质量天花板参照。筛选结果不改变第 5 节验收标准与过关线。
 - **B 臂（基线）**：传统分类器 LightGBM 二分类，输出 P(涨)。A 臂必须跑赢
   B 臂才算小模型有增量价值。
 

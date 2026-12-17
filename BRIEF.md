@@ -102,3 +102,61 @@ qlib 只适合做离线回测底座改造，TradingAgents 只适合做离线陪�
 
 - 不碰实盘；将来任何涉及下单的代码必须硬编码 `SIMULATE`。
 - 不建定时任务；不动现行实盘纪律。
+
+## 11. 决策模型选型决定（2026-12-17）
+
+### 背景
+
+Ethan 恩宇 2026-12-17 的帖子引发复核：Google Gemini Decision 2 与 NVIDIA
+Nemotron 3.5 Decision 于 2026-12-15 同日发布，均为决策专用模型（输入状态 +
+问题 + 候选选项，直接返回概率，不生成文字）；OpenRouter 已有专门的
+Decisions API（`POST /api/v1/decisions`），目录里有数十个 decision 条目，
+概率分布原样返回，与本地 `/v1/systemone` 形状基本一致。本节决定取代
+第 7 节「Strands Decider 2B 为首选候选」的口径；第 7 节核验事实保留，
+Decider 2B 降为同题基线。
+
+### 决定
+
+- **本地主力：Nemotron 3.5 Decision**（NVIDIA，开源权重，8.49B，128K 上下文，
+  每题最多 256 选项，Decision Index 约 66）。NVFP4 版约 7.1GB，RTX 5070 Ti
+  16GB 可跑（BF16 约 17GB 放不下，不用）；已有社区 GGUF。替代 Decider 2B
+  成为 A 臂首选，本地部署、数据不出机器。
+- **本地基线：Strands Decider 2B** 保留作同题对照基线，证明换模型换得值；
+  OpenRouter 无其托管版，只能本地跑。
+- **云端对照（只筛选、不进管线）**：OpenRouter 上五家——Gemini Decision 2
+  （Index 约 79，$0.10/1M 输入）、Liquid d1.3-ultra（Index 约 76）、
+  Perplexity Decider v1.3（开源权重，Index 约 70）、Jev 1.14（Index 约 66）、
+  Microsoft-Decision-1.1（底座 Gemma 4 26B MoE、激活约 4B，Index 68，
+  $0.042/1M 输入；OpenRouter 版与 Microsoft Foundry 版是同一模型，
+  对照实验用 OpenRouter 版即可，不必开 Azure 部署）。
+  五家只用公开行情 + 脱敏/合成 state 做 A/B 筛选，不带真实持仓、成本与
+  策略参数；闭源胜者只作质量天花板参照，不进实盘/模拟盘管线。
+  注意：Nemotron 的 OpenRouter free 版明示记录使用数据，绝不喂真实交易状态。
+
+### 理由
+
+- 开源本地可 fine-tune：paper 沙箱积累的标注数据（state → 决策 → 结果）
+  就是训练集，模型越用越贴本实验的纪律；Nemotron 有官方 NeMo AutoModel
+  后训练配方。闭源云端只能靠 prompt 与阈值调，权重动不了。
+- 隐私：本地主力使持仓/策略数据不出机器，与原设计一致；云端 state 出机器，
+  与本地原则冲突，故只作脱敏筛选。
+- 接口对齐：决策模型输入 state（文本/JSON）+ 问题 + 选项、输出每选项概率，
+  与 buy/sell/hold + 置信度阈值天然对齐，可一题多问（方向、仓位档、
+  是否升级人工）一次前向答完。
+- 容量：8B 级比 2B 级上限高，上下文 128K 远超 Decider 2B 的 4K，
+  状态构造不再受 4K 约束（仍以够用为准，不堆无关信息）。
+
+### Todo（顺序）
+
+1. **OpenRouter 脱敏 A/B**：云端五家同题跑公开行情 + 脱敏 state 状态集，
+   看概率校准（Brier / ECE）与方向命中，不只看 Decision Index
+   （通用分类榜，不是交易榜）。成本量级：2,000 token 的 state 一万次决策
+   在 $0.042 档约 $0.84。
+2. **本地装 Nemotron NVFP4**：自写一层 HTTP 包装替代 Decider 的
+   `/v1/systemone` 接口（127.0.0.1:8099 口径不变），接 paper 沙箱；
+   Decider 2B 同题并行作基线。
+3. **标注积累后 fine-tune**：用 paper 记录按 NeMo AutoModel 配方后训练，
+   校准与阈值仍在验证集上定。
+
+验收沿用 `BACKTEST-PLAN.md` 第 5 节，不因换模型改过关线；
+两者在交易决策上的校准质量无公开数据，一律以本实验回测实测为准。
