@@ -35,7 +35,8 @@ FLAT_BAND = 0.0005  # +-0.05%, frozen in openrouter-ab-plan.md
 N_STATES = 1000
 LABELS = ["up", "down", "flat"]
 
-QUESTION = {
+QUESTIONS = {
+  "direction": {
     "direction": {
         "type": "choice",
         "instructions": "What is the most likely direction of this ETF "
@@ -46,7 +47,40 @@ QUESTION = {
             "flat": "next-hour close moves at most 0.05% either way",
         },
     }
+  },
+  "magnitude": {
+    "magnitude": {
+        "type": "choice",
+        "instructions": "How much will this ETF move over the next trading "
+                        "hour, regardless of direction?",
+        "criteria": {
+            "quiet": "absolute move at most 0.05%",
+            "normal": "absolute move more than 0.05% and at most 0.15%",
+            "active": "absolute move more than 0.15% and at most 0.30%",
+            "big": "absolute move more than 0.30%",
+        },
+    }
+  },
 }
+QUESTION = QUESTIONS["direction"]  # back-compat for tests/imports
+MAG_LABELS = ["quiet", "normal", "active", "big"]
+
+
+def mag_label(next_return):
+    a = abs(next_return)
+    if a <= 0.0005:
+        return "quiet"
+    if a <= 0.0015:
+        return "normal"
+    if a <= 0.0030:
+        return "active"
+    return "big"
+
+
+def labels_for(question, states):
+    if question == "magnitude":
+        return {s["id"]: mag_label(s["next_return"]) for s in states}, MAG_LABELS
+    return {s["id"]: s["label"] for s in states}, LABELS
 
 # arm name -> (kind, model slug or local port, price per 1M input tokens)
 ARMS = {
@@ -189,11 +223,11 @@ def load_cache(arm):
     return done
 
 
-def cloud_request(slug, state):
+def cloud_request(slug, state, question="direction"):
     payload = {
         "model": slug,
         "state": state,
-        "questions": QUESTION,
+        "questions": QUESTIONS[question],
         "provider": {"zdr": True, "data_collection": "deny"},
     }
     req = urllib.request.Request(
@@ -215,8 +249,8 @@ def cloud_request(slug, state):
         return read_json_response(resp)
 
 
-def local_request(port, state):
-    payload = {"state": state, "questions": QUESTION}
+def local_request(port, state, question="direction"):
+    payload = {"state": state, "questions": QUESTIONS[question]}
     req = urllib.request.Request(
         f"http://127.0.0.1:{port}/v1/systemone",
         data=json.dumps(payload).encode(),
@@ -225,19 +259,21 @@ def local_request(port, state):
         return json.loads(resp.read())
 
 
-def extract_probs(data):
-    ans = (data.get("answers") or {}).get("direction") or {}
+def extract_probs(data, question="direction"):
+    labels = MAG_LABELS if question == "magnitude" else LABELS
+    ans = (data.get("answers") or {}).get(question) or {}
     if ans.get("type") == "refusal":
         return None, "refusal"
     probs = ans.get("probabilities")
-    if not probs or any(k not in probs for k in LABELS):
+    if not probs or any(k not in probs for k in labels):
         return None, "missing probabilities"
-    return {k: float(probs[k]) for k in LABELS}, None
+    return {k: float(probs[k]) for k in labels}, None
 
 
-def run_arm(arm, states, limit=None, workers=8):
+def run_arm(arm, states, limit=None, workers=8, question="direction"):
     kind, target, _price = ARMS[arm]
-    done = load_cache(arm)
+    cache_arm = arm if question == "direction" else arm + "-mag"
+    done = load_cache(cache_arm)
     todo = [s for s in states
             if "probabilities" not in done.get(s["id"], {})]
     if limit:
@@ -247,16 +283,16 @@ def run_arm(arm, states, limit=None, workers=8):
         return
     os.makedirs(CACHE_DIR, exist_ok=True)
     lock = threading.Lock()
-    out = open(cache_path(arm), "a")
+    out = open(cache_path(cache_arm), "a")
     stats = {"ok": 0, "fail": 0}
 
     def one(s):
         t0 = time.time()
         rec = {"id": s["id"], "arm": arm}
         try:
-            data = (cloud_request(target, s["state"]) if kind == "cloud"
-                    else local_request(target, s["state"]))
-            probs, err = extract_probs(data)
+            data = (cloud_request(target, s["state"], question) if kind == "cloud"
+                    else local_request(target, s["state"], question))
+            probs, err = extract_probs(data, question)
             rec["latency_ms"] = round((time.time() - t0) * 1000)
             rec["usage"] = data.get("usage") or {}
             rec["served_model"] = data.get("model")
@@ -292,35 +328,38 @@ def cmd_run(args):
     arms = [a for a, (k, _t, _p) in ARMS.items()
             if args.arms == "all" or k == args.arms]
     for arm in arms:
-        run_arm(arm, states, limit=args.limit, workers=args.workers)
+        run_arm(arm, states, limit=args.limit, workers=args.workers,
+                question=args.question)
 
 
 # ---------- scoring ----------
 
-def score_arm(records, states_by_id):
+def score_arm(records, label_by_id, label_set=LABELS, ids=None):
     rows = []
     for rec in records.values():
         if "probabilities" not in rec:
             continue
-        label = states_by_id[rec["id"]]["label"]
-        p = rec["probabilities"]
-        rows.append((label, p))
+        if ids is not None and rec["id"] not in ids:
+            continue
+        rows.append((label_by_id[rec["id"]], rec["probabilities"]))
     if not rows:
         return None
     brier = statistics.mean(
-        sum((p[k] - (1.0 if k == label else 0.0)) ** 2 for k in LABELS)
+        sum((p[k] - (1.0 if k == label else 0.0)) ** 2 for k in label_set)
         for label, p in rows)
     logloss = statistics.mean(
         -math.log(max(p[label], 1e-12)) for label, p in rows)
     hit = statistics.mean(
         1.0 if max(p, key=p.get) == label else 0.0 for label, p in rows)
     nonflat = [(l, p) for l, p in rows if l != "flat"]
-    hit_nf = statistics.mean(
+    hit_nf = (statistics.mean(
         1.0 if max(p, key=p.get) == l else 0.0 for l, p in nonflat)
-    # ECE on P(up), 10 equal-width bins
+        if nonflat else 0.0)
+    # ECE on P(first label), 10 equal-width bins
+    key = label_set[0]
     ece, bins = 0.0, [[] for _ in range(10)]
     for label, p in rows:
-        bins[min(int(p["up"] * 10), 9)].append((p["up"], 1.0 if label == "up" else 0.0))
+        bins[min(int(p[key] * 10), 9)].append((p[key], 1.0 if label == key else 0.0))
     for b in bins:
         if b:
             ece += len(b) / len(rows) * abs(
@@ -329,30 +368,58 @@ def score_arm(records, states_by_id):
             "hit": hit, "hit_nonflat": hit_nf, "ece_up": ece}
 
 
-def cmd_score(_args):
-    states = load_states()
-    by_id = {s["id"]: s for s in states}
+def vol_rule_records(states, label_by_id):
+    """Vol-persistence baseline (magnitude only): realized-vol quintile ->
+    band frequencies, fit on first half, predicted on second half."""
+    import re as _re
+    def vol(st):
+        return float(_re.search(r"sigma\) ([\d.]+)%", st["state"]).group(1))
+    half = len(states) // 2
+    fit, test = states[:half], states[half:]
+    vols = sorted(vol(st) for st in fit)
+    cuts = [vols[int(q * len(vols))] for q in (0.2, 0.4, 0.6, 0.8)]
+    def quintile(v):
+        return sum(1 for c in cuts if v > c)
     from collections import Counter
-    freq = Counter(s["label"] for s in states)
-    clim = {k: freq[k] / len(states) for k in LABELS}
-    clim_records = {s["id"]: {"id": s["id"], "probabilities": clim} for s in states}
+    freq = [Counter() for _ in range(5)]
+    for st in fit:
+        freq[quintile(vol(st))][label_by_id[st["id"]]] += 1
+    records = {}
+    for st in test:
+        f = freq[quintile(vol(st))]
+        total = sum(f.values())
+        records[st["id"]] = {"id": st["id"], "probabilities":
+                             {k: f[k] / total for k in MAG_LABELS}}
+    return records
 
-    print(f"states={len(states)} labels={dict(freq)} "
+
+def cmd_score(args):
+    question = args.question
+    states = load_states()
+    label_by_id, label_set = labels_for(question, states)
+    from collections import Counter
+    freq = Counter(label_by_id.values())
+    clim = {k: freq[k] / len(states) for k in label_set}
+    clim_records = {s["id"]: {"id": s["id"], "probabilities": clim} for s in states}
+    suffix = "" if question == "direction" else "-mag"
+
+    print(f"question={question} states={len(states)} labels={dict(freq)} "
           f"range {states[0]['datetime'][:10]}..{states[-1]['datetime'][:10]}")
     header = (f"{'arm':28s} {'n':>5s} {'fail':>5s} {'brier':>8s} {'logloss':>8s} "
-              f"{'hit':>6s} {'hit!flat':>8s} {'ece_up':>7s} {'cost$':>8s} {'med_ms':>7s}")
+              f"{'hit':>6s} {'hit!flat':>8s} {'ece':>7s} {'cost$':>8s} {'med_ms':>7s}")
     print(header)
     print("-" * len(header))
 
-    def show(name, records, price=0.0):
-        sc = score_arm(records, by_id)
+    def show(name, records, price=0.0, ids=None):
+        sc = score_arm(records, label_by_id, label_set, ids=ids)
         fails = sum(1 for r in records.values() if "probabilities" not in r)
         if sc is None:
             print(f"{name:28s} {'-':>5s} {fails:>5d}  (no successful responses)")
             return
-        cost = 0.0
-        lat = []
+        cost, lat = 0.0, []
         for r in records.values():
+            if ids is not None and r["id"] not in ids:
+                continue
             u = r.get("usage") or {}
             if u.get("cost") is not None:
                 cost += float(u["cost"])
@@ -367,7 +434,16 @@ def cmd_score(_args):
 
     show("climatology", clim_records)
     for arm, (_k, _t, price) in ARMS.items():
-        show(arm, load_cache(arm), price)
+        show(arm, load_cache(arm + suffix), price)
+    if question == "magnitude":
+        half = len(states) // 2
+        test_ids = {s["id"] for s in states[half:]}
+        print(f"--- second-half comparison (n={len(test_ids)}, "
+              f"vol-rule fit on first half) ---")
+        show("climatology", clim_records, ids=test_ids)
+        show("vol-rule", vol_rule_records(states, label_by_id), ids=test_ids)
+        for arm, (_k, _t, price) in ARMS.items():
+            show(arm, load_cache(arm + suffix), price, ids=test_ids)
 
 
 def main():
@@ -378,7 +454,11 @@ def main():
     r.add_argument("--arms", choices=["cloud", "local", "all"], default="all")
     r.add_argument("--limit", type=int, default=None)
     r.add_argument("--workers", type=int, default=8)
-    sub.add_parser("score")
+    r.add_argument("--question", choices=["direction", "magnitude"],
+                   default="direction")
+    sc = sub.add_parser("score")
+    sc.add_argument("--question", choices=["direction", "magnitude"],
+                    default="direction")
     args = p.parse_args()
     {"gen": cmd_gen, "run": cmd_run, "score": cmd_score}[args.cmd](args)
 

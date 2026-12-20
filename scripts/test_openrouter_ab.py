@@ -19,13 +19,11 @@ class TestLabel(unittest.TestCase):
 
 class TestScore(unittest.TestCase):
     def setUp(self):
-        self.states = {0: {"id": 0, "label": "up"},
-                       1: {"id": 1, "label": "down"},
-                       2: {"id": 2, "label": "flat"}}
+        self.states = {0: "up", 1: "down", 2: "flat"}
 
     def test_perfect(self):
         recs = {i: {"id": i, "probabilities":
-                    {k: 1.0 if k == self.states[i]["label"] else 0.0
+                    {k: 1.0 if k == self.states[i] else 0.0
                      for k in ab.LABELS}} for i in range(3)}
         sc = ab.score_arm(recs, self.states)
         self.assertAlmostEqual(sc["brier"], 0.0)
@@ -79,6 +77,17 @@ class TestBuildStates(unittest.TestCase):
         self.assertNotIn("2026", states[0]["state"])  # no date leaks into state
         # steady +0.04%/h is inside the flat band
         self.assertTrue(all(s["label"] == "flat" for s in states))
+
+
+
+
+
+class TestMagLabel(unittest.TestCase):
+    def test_bands(self):
+        self.assertEqual(ab.mag_label(0.0005), "quiet")
+        self.assertEqual(ab.mag_label(-0.0015), "normal")
+        self.assertEqual(ab.mag_label(0.0030), "active")
+        self.assertEqual(ab.mag_label(-0.0031), "big")
 
 
 if __name__ == "__main__":
