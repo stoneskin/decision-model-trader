@@ -62,7 +62,22 @@ QUESTIONS = {
     }
   },
 }
+QUESTIONS["direction-daily"] = {
+    "direction": {
+        "type": "choice",
+        "instructions": "What is the most likely direction of this ETF "
+                        "over the next trading day?",
+        "criteria": {
+            "up": "next-day close rises more than 0.2%",
+            "down": "next-day close falls more than 0.2%",
+            "flat": "next-day close moves at most 0.2% either way",
+        },
+    }
+}
 QUESTION = QUESTIONS["direction"]  # back-compat for tests/imports
+DAILY_FLAT_BAND = 0.002
+DAILY_STATES_PATH = os.path.join(ROOT, "data", "ab-states-daily-v0.jsonl")
+DAILY_CSV_PATH = os.path.join(ROOT, "data", "qqq_daily_10y.csv")
 MAG_LABELS = ["quiet", "normal", "active", "big"]
 
 
@@ -80,6 +95,11 @@ def mag_label(next_return):
 def labels_for(question, states):
     if question == "magnitude":
         return {s["id"]: mag_label(s["next_return"]) for s in states}, MAG_LABELS
+    if question == "direction-daily":
+        def lab(r):
+            return "up" if r > DAILY_FLAT_BAND else \
+                "down" if r < -DAILY_FLAT_BAND else "flat"
+        return {s["id"]: lab(s["next_return"]) for s in states}, LABELS
     return {s["id"]: s["label"] for s in states}, LABELS
 
 # arm name -> (kind, model slug or local port, price per 1M input tokens)
@@ -202,8 +222,9 @@ def cmd_gen(_args):
 
 # ---------- calling ----------
 
-def load_states():
-    with open(STATES_PATH) as f:
+def load_states(question="direction"):
+    path = DAILY_STATES_PATH if question == "direction-daily" else STATES_PATH
+    with open(path) as f:
         return [json.loads(line) for line in f if line.strip()]
 
 
@@ -261,7 +282,8 @@ def local_request(port, state, question="direction"):
 
 def extract_probs(data, question="direction"):
     labels = MAG_LABELS if question == "magnitude" else LABELS
-    ans = (data.get("answers") or {}).get(question) or {}
+    ans = (data.get("answers") or {}).get(
+        "magnitude" if question == "magnitude" else "direction") or {}
     if ans.get("type") == "refusal":
         return None, "refusal"
     probs = ans.get("probabilities")
@@ -272,7 +294,8 @@ def extract_probs(data, question="direction"):
 
 def run_arm(arm, states, limit=None, workers=8, question="direction"):
     kind, target, _price = ARMS[arm]
-    cache_arm = arm if question == "direction" else arm + "-mag"
+    cache_arm = arm + {"direction": "", "magnitude": "-mag",
+                       "direction-daily": "-daily"}[question]
     done = load_cache(cache_arm)
     todo = [s for s in states
             if "probabilities" not in done.get(s["id"], {})]
@@ -323,8 +346,66 @@ def run_arm(arm, states, limit=None, workers=8, question="direction"):
     print(f"{arm}: done ok={stats['ok']} fail={stats['fail']}")
 
 
+def build_daily_states(rows, n=N_STATES):
+    """rows: daily bars sorted, dicts with Date/Close/Volume (adjusted)."""
+    closes = [float(r["Close"]) for r in rows]
+    vols = [float(r["Volume"] or 0) for r in rows]
+    ema20, ema50 = ema_series(closes, 20), ema_series(closes, 50)
+    rsi = rsi_series(closes)
+    sma200 = [None] * len(closes)
+    run = 0.0
+    for i, c in enumerate(closes):
+        run += c
+        if i >= 200:
+            run -= closes[i - 200]
+        if i >= 199:
+            sma200[i] = run / 200
+    states = []
+    for i in range(len(rows) - 1):
+        if sma200[i] is None or rsi[i] is None or i < 20:
+            continue
+        c = closes[i]
+        rets = [closes[j] / closes[j - 1] - 1 for j in range(i - 19, i + 1)]
+        vol20 = statistics.pstdev(rets) * 100
+        vavg = statistics.mean(vols[i - 19:i + 1]) or 1
+        state = (
+            "A broad US equity index ETF, daily bars. "
+            f"Last close vs 20d EMA: {(c / ema20[i] - 1) * 100:+.2f}%; "
+            f"vs 50d EMA: {(c / ema50[i] - 1) * 100:+.2f}%. "
+            f"Returns: 1d {(c / closes[i - 1] - 1) * 100:+.2f}%, "
+            f"5d {(c / closes[i - 5] - 1) * 100:+.2f}%, "
+            f"20d {(c / closes[i - 20] - 1) * 100:+.2f}%. "
+            f"RSI(14) {rsi[i]:.0f}. "
+            f"Realized volatility (20d, daily sigma) {vol20:.2f}%. "
+            f"Volume vs 20d average: {vols[i] / vavg:.2f}x. "
+            f"Distance from 200-day average: {(c / sma200[i] - 1) * 100:+.2f}%."
+        )
+        states.append({"id": len(states), "datetime": rows[i]["Date"],
+                       "state": state, "label": "",
+                       "next_return": closes[i + 1] / c - 1})
+    states = states[-n:]
+    for j, st in enumerate(states):
+        st["id"] = j
+    return states
+
+
+def cmd_gen_daily(_args):
+    with open(DAILY_CSV_PATH, newline="") as f:
+        rows = list(csv.DictReader(f))
+    rows.sort(key=lambda r: r["Date"])
+    states = build_daily_states(rows)
+    with open(DAILY_STATES_PATH, "w") as f:
+        for st in states:
+            f.write(json.dumps(st) + "\n")
+    label_by_id, _ = labels_for("direction-daily", states)
+    from collections import Counter
+    print(f"wrote {len(states)} daily states -> {DAILY_STATES_PATH}")
+    print("range:", states[0]["datetime"], "->", states[-1]["datetime"])
+    print("labels:", dict(Counter(label_by_id.values())))
+
+
 def cmd_run(args):
-    states = load_states()
+    states = load_states(args.question)
     arms = [a for a, (k, _t, _p) in ARMS.items()
             if args.arms == "all" or k == args.arms]
     for arm in arms:
@@ -368,12 +449,17 @@ def score_arm(records, label_by_id, label_set=LABELS, ids=None):
             "hit": hit, "hit_nonflat": hit_nf, "ece_up": ece}
 
 
-def vol_rule_records(states, label_by_id):
-    """Vol-persistence baseline (magnitude only): realized-vol quintile ->
-    band frequencies, fit on first half, predicted on second half."""
+def vol_rule_records(states, label_by_id, feature="vol"):
+    """Persistence baseline: feature quintile -> label frequencies,
+    fit on first half, predicted on second half. feature=vol (magnitude)
+    or mom20 (daily direction, 20d return parsed from state)."""
     import re as _re
-    def vol(st):
-        return float(_re.search(r"sigma\) ([\d.]+)%", st["state"]).group(1))
+    if feature == "mom20":
+        def vol(st):
+            return float(_re.search(r"20d ([+-][\d.]+)%", st["state"]).group(1))
+    else:
+        def vol(st):
+            return float(_re.search(r"sigma\) ([\d.]+)%", st["state"]).group(1))
     half = len(states) // 2
     fit, test = states[:half], states[half:]
     vols = sorted(vol(st) for st in fit)
@@ -389,19 +475,21 @@ def vol_rule_records(states, label_by_id):
         f = freq[quintile(vol(st))]
         total = sum(f.values())
         records[st["id"]] = {"id": st["id"], "probabilities":
-                             {k: f[k] / total for k in MAG_LABELS}}
+                             {k: f[k] / total for k in
+                              (MAG_LABELS if feature == "vol" else LABELS)}}
     return records
 
 
 def cmd_score(args):
     question = args.question
-    states = load_states()
+    states = load_states(question)
     label_by_id, label_set = labels_for(question, states)
     from collections import Counter
     freq = Counter(label_by_id.values())
     clim = {k: freq[k] / len(states) for k in label_set}
     clim_records = {s["id"]: {"id": s["id"], "probabilities": clim} for s in states}
-    suffix = "" if question == "direction" else "-mag"
+    suffix = {"direction": "", "magnitude": "-mag",
+              "direction-daily": "-daily"}[question]
 
     print(f"question={question} states={len(states)} labels={dict(freq)} "
           f"range {states[0]['datetime'][:10]}..{states[-1]['datetime'][:10]}")
@@ -435,13 +523,16 @@ def cmd_score(args):
     show("climatology", clim_records)
     for arm, (_k, _t, price) in ARMS.items():
         show(arm, load_cache(arm + suffix), price)
-    if question == "magnitude":
+    if question in ("magnitude", "direction-daily"):
         half = len(states) // 2
         test_ids = {s["id"] for s in states[half:]}
+        rule_name = "vol-rule" if question == "magnitude" else "momentum-rule"
+        feature = "vol" if question == "magnitude" else "mom20"
         print(f"--- second-half comparison (n={len(test_ids)}, "
-              f"vol-rule fit on first half) ---")
+              f"{rule_name} fit on first half) ---")
         show("climatology", clim_records, ids=test_ids)
-        show("vol-rule", vol_rule_records(states, label_by_id), ids=test_ids)
+        show(rule_name, vol_rule_records(states, label_by_id, feature),
+             ids=test_ids)
         for arm, (_k, _t, price) in ARMS.items():
             show(arm, load_cache(arm + suffix), price, ids=test_ids)
 
@@ -450,17 +541,19 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("gen")
+    sub.add_parser("gen-daily")
     r = sub.add_parser("run")
     r.add_argument("--arms", choices=["cloud", "local", "all"], default="all")
     r.add_argument("--limit", type=int, default=None)
     r.add_argument("--workers", type=int, default=8)
-    r.add_argument("--question", choices=["direction", "magnitude"],
+    r.add_argument("--question", choices=["direction", "magnitude", "direction-daily"],
                    default="direction")
     sc = sub.add_parser("score")
-    sc.add_argument("--question", choices=["direction", "magnitude"],
+    sc.add_argument("--question", choices=["direction", "magnitude", "direction-daily"],
                     default="direction")
     args = p.parse_args()
-    {"gen": cmd_gen, "run": cmd_run, "score": cmd_score}[args.cmd](args)
+    {"gen": cmd_gen, "gen-daily": cmd_gen_daily,
+     "run": cmd_run, "score": cmd_score}[args.cmd](args)
 
 
 if __name__ == "__main__":
