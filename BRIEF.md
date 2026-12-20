@@ -156,7 +156,10 @@ Decider 2B 降为同题基线。
    跑完（总花费 $0.052，零失败）：**全部打不过 climatology**（Brier
    基线 0.6338，Gemini 最好 0.6403），信号检查显示 P(up) 对实际涨跌
    无区分度——天花板贴基线，问题在预测时距/问题定义不在模型。
-   结果与判读见 `openrouter-ab-results.md`；本地两臂待台式机补跑。
+   结果与判读见 `openrouter-ab-results.md`。本地两臂同日补跑完：
+   Decider Brier 0.7241、Nemotron 0.9053 全场最差（ECE 0.310，
+   过度自信）；追加分析显示幅度有信号（1−P(flat) 与 |收益| 相关
+   +0.20~+0.33）、方向没有，下一轮问题定义待 Stone 定。
 2. **本地装 Nemotron**（2026-12-20 已装，冒烟通过）：WSL2 + llama.cpp
    （build 13537）原生 `/v1/systemone` 绑 127.0.0.1:8099，不需要自写 HTTP 包装；
    权重用社区 GGUF Q8_0（dbirks 转换，非官方 NVFP4）。实测步骤与坑见
