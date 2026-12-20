@@ -38,6 +38,7 @@ env/
 data/
 # Exception: frozen A/B state set must travel with the repo (desktop local arms)
 !data/ab-states-v0.jsonl
+!data/ab-states-daily-v0.jsonl
 *.csv
 *.parquet
 *.pkl
