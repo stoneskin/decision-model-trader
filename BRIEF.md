@@ -152,9 +152,10 @@ Decider 2B 降为同题基线。
    看概率校准（Brier / ECE）与方向命中，不只看 Decision Index
    （通用分类榜，不是交易榜）。成本量级：2,000 token 的 state 一万次决策
    在 $0.042 档约 $0.84。
-2. **本地装 Nemotron NVFP4**：自写一层 HTTP 包装替代 Decider 的
-   `/v1/systemone` 接口（127.0.0.1:8099 口径不变），接 paper 沙箱；
-   Decider 2B 同题并行作基线。
+2. **本地装 Nemotron**（2026-12-20 已装，冒烟待确认）：WSL2 + llama.cpp
+   （build 13537）原生 `/v1/systemone` 绑 127.0.0.1:8099，不需要自写 HTTP 包装；
+   权重用社区 GGUF Q8_0（dbirks 转换，非官方 NVFP4）。实测步骤与坑见
+   `nemotron-local-install.md`。接 paper 沙箱、Decider 2B 同题并行作基线未做。
 3. **标注积累后 fine-tune**：用 paper 记录按 NeMo AutoModel 配方后训练，
    校准与阈值仍在验证集上定。
 
