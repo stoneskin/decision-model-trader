@@ -150,8 +150,9 @@ Decider 2B 降为同题基线。
 
 1. **OpenRouter 脱敏 A/B**：云端五家同题跑公开行情 + 脱敏 state 状态集，
    看概率校准（Brier / ECE）与方向命中，不只看 Decision Index
-   （通用分类榜，不是交易榜）。成本量级：2,000 token 的 state 一万次决策
-   在 $0.042 档约 $0.84。
+   （通用分类榜，不是交易榜）。方案草案见 `openrouter-ab-plan.md`
+   （2026-12-20 起草：1,000 条脱敏 state、flat 带宽写死进 criteria、
+   本地双模型作参照行、总成本约 $0.05 量级），待 Stone 审后执行。
 2. **本地装 Nemotron**（2026-12-20 已装，冒烟通过）：WSL2 + llama.cpp
    （build 13537）原生 `/v1/systemone` 绑 127.0.0.1:8099，不需要自写 HTTP 包装；
    权重用社区 GGUF Q8_0（dbirks 转换，非官方 NVFP4）。实测步骤与坑见
