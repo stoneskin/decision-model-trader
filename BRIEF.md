@@ -155,7 +155,11 @@ Decider 2B 降为同题基线。
 2. **本地装 Nemotron**（2026-12-20 已装，冒烟通过）：WSL2 + llama.cpp
    （build 13537）原生 `/v1/systemone` 绑 127.0.0.1:8099，不需要自写 HTTP 包装；
    权重用社区 GGUF Q8_0（dbirks 转换，非官方 NVFP4）。实测步骤与坑见
-   `nemotron-local-install.md`。接 paper 沙箱、Decider 2B 同题并行作基线未做。
+   `nemotron-local-install.md`。Decider 2B 同题基线同日已装
+   （`strands-decider serve --no-batching` 绑 127.0.0.1:8100，实测步骤与
+   第一道同题对照见 `decider-local-install.md`）：两边都选 flat，Nemotron
+   flat 97.1% vs Decider flat 43.1% / down 42.0%，原始概率跨模型不可直接比，
+   校准各做各的。接 paper 沙箱未做。
 3. **标注积累后 fine-tune**：用 paper 记录按 NeMo AutoModel 配方后训练，
    校准与阈值仍在验证集上定。
 

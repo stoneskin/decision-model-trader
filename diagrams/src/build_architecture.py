@@ -138,10 +138,10 @@ text(592, 288, "Nemotron 3.5 Decision 8B（主力）", size=32, bold=True)
 text(592, 332, "llama-server :8099 · POST /v1/systemone", size=24)
 text(592, 368, "GGUF Q8_0 · RTX 5070 Ti · P(up/down/flat) + confidence", size=24)
 
-# Decider (baseline, not installed yet)
-box(560, 445, 700, 140, C["comp_fill"], C["comp_stroke"], sw=2, dashed=True)
+# Decider (baseline, installed 2026-12-20)
+box(560, 445, 700, 140, C["comp_fill"], C["comp_stroke"], sw=2)
 ai_badge(1192, 487)
-text(592, 503, "Decider 2B（同题基线 · 待装）", size=30, bold=True)
+text(592, 503, "Decider 2B（同题基线 · 已装）", size=30, bold=True)
 text(592, 545, ":8100 · 同一接口形状 · 证明换模型换得值", size=24)
 
 # Position rules (deterministic)
@@ -156,12 +156,12 @@ text(592, 858, "P(up) ≤ 0.45 → SQQQ 全仓", size=26)
 # feature -> models (2)
 arrow([(448, 560), (490, 560), (490, 318), (560, 318)])
 num_badge(490, 440, 2)
-arrow([(448, 620), (490, 620), (490, 515), (560, 515)], dashed=True)
+arrow([(448, 620), (490, 620), (490, 515), (560, 515)])
 # models -> position rules (4)
 arrow([(1380, 405), (1380, 625)])
 num_badge(1380, 515, 4)
 text(1404, 522, "概率 + 置信度", size=21)
-arrow([(1000, 585), (1000, 625)], dashed=True)
+arrow([(1000, 585), (1000, 625)])
 
 # ---------- right column ----------
 # OpenRouter escalation review
@@ -263,7 +263,7 @@ lx += text_w(t, 22) + 34
 add(f'<line x1="{lx}" y1="{ly - 9}" x2="{lx + 56}" y2="{ly - 9}" stroke="{C["muted"]}"'
     f' stroke-width="3" stroke-dasharray="11 7" marker-end="url(#arr-d)" />')
 lx += 70 + 10
-t = "可选 / 离线 / 待装"
+t = "可选 / 离线"
 text(lx, ly, t, size=22)
 lx += text_w(t, 22) + 34
 for fill, label in [(C["core_stroke"], "台式机本地"), (C["ping_stroke"], "moomoo"),
