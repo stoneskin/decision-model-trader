@@ -1,7 +1,7 @@
 # Nemotron 3.5 Decision 本地安装（台式机 WSL2 + llama.cpp）
 
 > 状态（2026-12-20）：以下步骤在 Stone 台式机（RTX 5070 Ti 16GB，Windows + WSL2 Ubuntu，
-> NVIDIA 驱动 610.88）上实测走通到模型下载完成；冒烟测试结果待确认后补记。
+> NVIDIA 驱动 610.88）上实测全程走通，冒烟测试通过（见第 4 步实测结果）。
 > 选型决定见 `BRIEF.md` 第 11 节。
 
 ## 结论先行
@@ -123,9 +123,13 @@ curl -s http://127.0.0.1:8099/v1/systemone \
 `confidence` 与 `usage`。问题类型共三种：`choice`（多选项概率）、`noul`
 （是/否，返回 P(true)）、`score`（有序等级概率）。
 
+实测结果（2026-12-20 00:04 EST）：`choice: flat`，probabilities
+up 0.0268 / down 0.0023 / flat 0.9709（和为 1），confidence 0.956，
+input_tokens 192。单次调用只证明接口通；flat 给到 97% 说明 criteria 里
+「roughly unchanged」的带宽定义会显著影响概率，校准质量以回测实测为准。
+
 ## 还没做的
 
 - Strands Decider 2B 基线：WSL 里 venv + `pip install strands-decider`，
   绑 8100 避开 8099，同题并行对照。
 - 服务常驻化（开机自启 / 崩溃重启）未定；现在是手动前台启动。
-- 冒烟测试确认后，把结果补记到本文状态行，并更新 `BRIEF.md` 第 11 节 Todo 第 2 步为已完成。
