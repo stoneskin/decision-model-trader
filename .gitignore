@@ -36,6 +36,8 @@ env/
 
 # Data (downloaded bars, features, experiment outputs — regenerate, don't commit)
 data/
+# Exception: frozen A/B state set must travel with the repo (desktop local arms)
+!data/ab-states-v0.jsonl
 *.csv
 *.parquet
 *.pkl
