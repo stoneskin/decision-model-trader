@@ -36,6 +36,7 @@
 |---|---|
 | `BRIEF.md` | 已定简报全文：目标、形态、标的、架构、两步走、实验期与考核（含三处待 Stone 确认的默认项） |
 | `BACKTEST-PLAN.md` | 离线回测计划：数据、特征、模型臂、校准、升级规则、walk-forward 评估 |
+| `nemotron-local-install.md` | Nemotron 3.5 Decision 台式机本地安装实测步骤（WSL2 + llama.cpp，含坑与兜底） |
 | `README.md` | 本文件 |
 | `.gitignore` | Python / venv / data / .env |
 
@@ -44,5 +45,5 @@
 1. Stone 在台式机 clone 本仓库，审 `BRIEF.md` 与 `BACKTEST-PLAN.md`。
 2. 确认 `BRIEF.md` 里的三处默认项（OpenD 位置、实验期与考核、显卡型号）。
 3. OpenRouter 脱敏 A/B：云端五家同题跑公开行情 + 脱敏 state，看 Brier / ECE 校准与方向命中（见 `BRIEF.md` 第 11 节）。
-4. 在台式机上装 Nemotron 3.5 Decision NVFP4 + HTTP 包装（替代 `/v1/systemone` 口径），Decider 2B 同题作基线（注意官方文档说 Windows 下走 WSL2）。
+4. 台式机本地 Nemotron 已装（WSL2 + llama.cpp GGUF Q8_0，`/v1/systemone` 绑 8099；实测步骤见 `nemotron-local-install.md`）；Decider 2B 同题基线待装。
 5. 按 `BACKTEST-PLAN.md` 跑离线回测；回测通过后再接 OpenD 模拟盘；标注积累后 fine-tune。
