@@ -9,15 +9,7 @@
 
 ## 架构：轻管线
 
-```
-1h K 线（moomoo / yfinance）
-  → 特征（动量 / 波动 / 成交量，按小时重定义）
-  → 本地小模型筛查，输出 P(涨) + 校准
-  → 置信度低 → OpenRouter 大模型复核（只复核，不常规调用）
-  → 信号 → 仓位规则 → 离线 walk-forward 回测
-  → 纸交易：moomoo-api + OpenD，硬编码 TrdEnv.SIMULATE
-  → 每次决策存特征 / 概率 / 复核记录（供 thinktank 离线审计）
-```
+![decision-model-trader 架构图](diagrams/architecture.png)
 
 - 本地小模型主力：Nemotron 3.5 Decision（开源权重 8.49B，NVFP4 约 7.1GB，5070 Ti 可跑）；Strands Decider 2B 留作同题基线。OpenRouter 云端五家（Gemini Decision 2 / Liquid d1.3-ultra / Perplexity Decider v1.3 / Jev 1.14 / Microsoft-Decision-1.1）只用公开行情 + 脱敏 state 做 A/B 筛选，不进管线。选型决定见 `BRIEF.md` 第 11 节。
 - thinktank 不进热循环，只作离线审计（每日收盘后复核管线决策）与疑难升级。
@@ -37,6 +29,7 @@
 | `BRIEF.md` | 已定简报全文：目标、形态、标的、架构、两步走、实验期与考核（含三处待 Stone 确认的默认项） |
 | `BACKTEST-PLAN.md` | 离线回测计划：数据、特征、模型臂、校准、升级规则、walk-forward 评估 |
 | `nemotron-local-install.md` | Nemotron 3.5 Decision 台式机本地安装实测步骤（WSL2 + llama.cpp，含坑与兜底） |
+| `diagrams/architecture.png` | 架构图（源：`diagrams/src/architecture.svg`，构建脚本 `diagrams/src/build_architecture.py`） |
 | `README.md` | 本文件 |
 | `.gitignore` | Python / venv / data / .env |
 
