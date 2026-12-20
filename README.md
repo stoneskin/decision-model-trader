@@ -38,5 +38,5 @@
 1. Stone 在台式机 clone 本仓库，审 `BRIEF.md` 与 `BACKTEST-PLAN.md`。
 2. 确认 `BRIEF.md` 里的三处默认项（OpenD 位置、实验期与考核、显卡型号）。
 3. OpenRouter 脱敏 A/B：云端五家同题跑公开行情 + 脱敏 state，看 Brier / ECE 校准与方向命中（见 `BRIEF.md` 第 11 节）。
-4. 台式机本地 Nemotron 已装（WSL2 + llama.cpp GGUF Q8_0，`/v1/systemone` 绑 8099；实测步骤见 `nemotron-local-install.md`）；Decider 2B 同题基线待装。
+4. 台式机本地双模型已装：Nemotron 主力（WSL2 + llama.cpp GGUF Q8_0，`/v1/systemone` 绑 8099，见 `nemotron-local-install.md`）；Decider 2B 同题基线（`strands-decider serve --no-batching` 绑 8100，见 `decider-local-install.md`）。第一道同题对照已跑：两边都选 flat，分布天差地别，校准须各做各的。
 5. 按 `BACKTEST-PLAN.md` 跑离线回测；回测通过后再接 OpenD 模拟盘；标注积累后 fine-tune。

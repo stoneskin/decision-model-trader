@@ -39,10 +39,10 @@
 <text x="592" y="288" font-family="Noto Sans CJK SC, Noto Sans, DejaVu Sans, sans-serif" font-size="32" fill="#172B4D" font-weight="bold" text-anchor="start">Nemotron 3.5 Decision 8B（主力）</text>
 <text x="592" y="332" font-family="Noto Sans CJK SC, Noto Sans, DejaVu Sans, sans-serif" font-size="24" fill="#172B4D" text-anchor="start">llama-server :8099 · POST /v1/systemone</text>
 <text x="592" y="368" font-family="Noto Sans CJK SC, Noto Sans, DejaVu Sans, sans-serif" font-size="24" fill="#172B4D" text-anchor="start">GGUF Q8_0 · RTX 5070 Ti · P(up/down/flat) + confidence</text>
-<rect x="560" y="445" width="700" height="140" rx="12" fill="#FFFFFF" stroke="#FF9900" stroke-width="2" stroke-dasharray="12 8" />
+<rect x="560" y="445" width="700" height="140" rx="12" fill="#FFFFFF" stroke="#FF9900" stroke-width="2" />
 <rect x="1163.0" y="469.0" width="58" height="36" rx="18.0" fill="#FF9900" />
 <text x="1192" y="495" font-family="Noto Sans CJK SC, Noto Sans, DejaVu Sans, sans-serif" font-size="24" fill="#FFFFFF" font-weight="bold" text-anchor="middle">AI</text>
-<text x="592" y="503" font-family="Noto Sans CJK SC, Noto Sans, DejaVu Sans, sans-serif" font-size="30" fill="#172B4D" font-weight="bold" text-anchor="start">Decider 2B（同题基线 · 待装）</text>
+<text x="592" y="503" font-family="Noto Sans CJK SC, Noto Sans, DejaVu Sans, sans-serif" font-size="30" fill="#172B4D" font-weight="bold" text-anchor="start">Decider 2B（同题基线 · 已装）</text>
 <text x="592" y="545" font-family="Noto Sans CJK SC, Noto Sans, DejaVu Sans, sans-serif" font-size="24" fill="#172B4D" text-anchor="start">:8100 · 同一接口形状 · 证明换模型换得值</text>
 <rect x="560" y="625" width="960" height="255" rx="12" fill="#FFFFFF" stroke="#FF9900" stroke-width="2" />
 <line x1="1488.8" y1="662.0" x2="1495.7" y2="662.0" stroke="#5E6C84" stroke-width="6.3" stroke-linecap="round" /><line x1="1485.6" y1="669.6" x2="1490.5" y2="674.5" stroke="#5E6C84" stroke-width="6.3" stroke-linecap="round" /><line x1="1478.0" y1="672.8" x2="1478.0" y2="679.7" stroke="#5E6C84" stroke-width="6.3" stroke-linecap="round" /><line x1="1470.4" y1="669.6" x2="1465.5" y2="674.5" stroke="#5E6C84" stroke-width="6.3" stroke-linecap="round" /><line x1="1467.2" y1="662.0" x2="1460.3" y2="662.0" stroke="#5E6C84" stroke-width="6.3" stroke-linecap="round" /><line x1="1470.4" y1="654.4" x2="1465.5" y2="649.5" stroke="#5E6C84" stroke-width="6.3" stroke-linecap="round" /><line x1="1478.0" y1="651.2" x2="1478.0" y2="644.3" stroke="#5E6C84" stroke-width="6.3" stroke-linecap="round" /><line x1="1485.6" y1="654.4" x2="1490.5" y2="649.5" stroke="#5E6C84" stroke-width="6.3" stroke-linecap="round" />
@@ -55,12 +55,12 @@
 <polyline points="448,560 490,560 490,318 560,318" fill="none" stroke="#172B4D" stroke-width="3" marker-end="url(#arr)" />
 <circle cx="490" cy="440" r="15" fill="#172B4D" />
 <text x="490" y="448" font-family="Noto Sans CJK SC, Noto Sans, DejaVu Sans, sans-serif" font-size="22" fill="#FFFFFF" font-weight="bold" text-anchor="middle">2</text>
-<polyline points="448,620 490,620 490,515 560,515" fill="none" stroke="#5E6C84" stroke-width="3" stroke-dasharray="11 7" marker-end="url(#arr-d)" />
+<polyline points="448,620 490,620 490,515 560,515" fill="none" stroke="#172B4D" stroke-width="3" marker-end="url(#arr)" />
 <polyline points="1380,405 1380,625" fill="none" stroke="#172B4D" stroke-width="3" marker-end="url(#arr)" />
 <circle cx="1380" cy="515" r="15" fill="#172B4D" />
 <text x="1380" y="523" font-family="Noto Sans CJK SC, Noto Sans, DejaVu Sans, sans-serif" font-size="22" fill="#FFFFFF" font-weight="bold" text-anchor="middle">4</text>
 <text x="1404" y="522" font-family="Noto Sans CJK SC, Noto Sans, DejaVu Sans, sans-serif" font-size="21" fill="#172B4D" text-anchor="start">概率 + 置信度</text>
-<polyline points="1000,585 1000,625" fill="none" stroke="#5E6C84" stroke-width="3" stroke-dasharray="11 7" marker-end="url(#arr-d)" />
+<polyline points="1000,585 1000,625" fill="none" stroke="#172B4D" stroke-width="3" marker-end="url(#arr)" />
 <rect x="1640" y="170" width="712" height="130" rx="12" fill="#EAE6FF" stroke="#6554C0" stroke-width="2.5" stroke-dasharray="12 8" />
 <rect x="2255.0" y="194.0" width="58" height="36" rx="18.0" fill="#FF9900" />
 <text x="2284" y="220" font-family="Noto Sans CJK SC, Noto Sans, DejaVu Sans, sans-serif" font-size="24" fill="#FFFFFF" font-weight="bold" text-anchor="middle">AI</text>
@@ -123,13 +123,13 @@
 <line x1="453.2" y1="1297" x2="509.2" y2="1297" stroke="#172B4D" stroke-width="3" marker-end="url(#arr)" />
 <text x="533.2" y="1306" font-family="Noto Sans CJK SC, Noto Sans, DejaVu Sans, sans-serif" font-size="22" fill="#172B4D" text-anchor="start">主路径</text>
 <line x1="633.2" y1="1297" x2="689.2" y2="1297" stroke="#5E6C84" stroke-width="3" stroke-dasharray="11 7" marker-end="url(#arr-d)" />
-<text x="713.2" y="1306" font-family="Noto Sans CJK SC, Noto Sans, DejaVu Sans, sans-serif" font-size="22" fill="#172B4D" text-anchor="start">可选 / 离线 / 待装</text>
-<rect x="958.4000000000001" y="1280" width="24" height="24" rx="5" fill="#FF9900" />
-<text x="990.4000000000001" y="1306" font-family="Noto Sans CJK SC, Noto Sans, DejaVu Sans, sans-serif" font-size="22" fill="#172B4D" text-anchor="start">台式机本地</text>
-<rect x="1126.4" y="1280" width="24" height="24" rx="5" fill="#00875A" />
-<text x="1158.4" y="1306" font-family="Noto Sans CJK SC, Noto Sans, DejaVu Sans, sans-serif" font-size="22" fill="#172B4D" text-anchor="start">moomoo</text>
-<rect x="1263.6000000000001" y="1280" width="24" height="24" rx="5" fill="#DE350B" />
-<text x="1295.6000000000001" y="1306" font-family="Noto Sans CJK SC, Noto Sans, DejaVu Sans, sans-serif" font-size="22" fill="#172B4D" text-anchor="start">记录存储</text>
-<rect x="1409.6000000000001" y="1280" width="24" height="24" rx="5" fill="#6554C0" />
-<text x="1441.6000000000001" y="1306" font-family="Noto Sans CJK SC, Noto Sans, DejaVu Sans, sans-serif" font-size="22" fill="#172B4D" text-anchor="start">云端复核/审计</text>
+<text x="713.2" y="1306" font-family="Noto Sans CJK SC, Noto Sans, DejaVu Sans, sans-serif" font-size="22" fill="#172B4D" text-anchor="start">可选 / 离线</text>
+<rect x="874.8000000000001" y="1280" width="24" height="24" rx="5" fill="#FF9900" />
+<text x="906.8000000000001" y="1306" font-family="Noto Sans CJK SC, Noto Sans, DejaVu Sans, sans-serif" font-size="22" fill="#172B4D" text-anchor="start">台式机本地</text>
+<rect x="1042.8000000000002" y="1280" width="24" height="24" rx="5" fill="#00875A" />
+<text x="1074.8000000000002" y="1306" font-family="Noto Sans CJK SC, Noto Sans, DejaVu Sans, sans-serif" font-size="22" fill="#172B4D" text-anchor="start">moomoo</text>
+<rect x="1180.0000000000002" y="1280" width="24" height="24" rx="5" fill="#DE350B" />
+<text x="1212.0000000000002" y="1306" font-family="Noto Sans CJK SC, Noto Sans, DejaVu Sans, sans-serif" font-size="22" fill="#172B4D" text-anchor="start">记录存储</text>
+<rect x="1326.0000000000002" y="1280" width="24" height="24" rx="5" fill="#6554C0" />
+<text x="1358.0000000000002" y="1306" font-family="Noto Sans CJK SC, Noto Sans, DejaVu Sans, sans-serif" font-size="22" fill="#172B4D" text-anchor="start">云端复核/审计</text>
 </svg>
