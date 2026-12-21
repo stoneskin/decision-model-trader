@@ -52,3 +52,5 @@ DMT 2.0（气候自适应日内交易，见仓库根目录
 | `openrouter-ab-results.md` | 三道题结果总览 + 各节细节 |
 | `nemotron-local-install.md` | Nemotron 台式机安装实测步骤 |
 | `decider-local-install.md` | Decider 2B 台式机安装实测步骤 |
+
+1.0 架构图在 `diagrams/architecture.png`（SVG 源与 build 脚本在 `diagrams/src/`）。
