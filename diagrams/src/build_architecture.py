@@ -87,7 +87,7 @@ def arrow(points, dashed=False, color=None, width=3):
 
 
 # ---------- header ----------
-add(f'''<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+add(f"""<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
  width="{W}" height="{H}" viewBox="0 0 {W} {H}">
 <defs>
   <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
@@ -97,148 +97,125 @@ add(f'''<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1
     <path d="M 0 0 L 10 5 L 0 10 z" fill="{C["muted"]}" />
   </marker>
 </defs>
-<rect x="0" y="0" width="{W}" height="{H}" fill="#FFFFFF" />''')
+<rect x="0" y="0" width="{W}" height="{H}" fill="#FFFFFF" />""")
 
-text(48, 58, "decision-model-trader — 架构", size=38, bold=True)
-text(48, 98, "小时级决策模型筛查 · 本地模型优先，云端只作脱敏 A/B · 只碰模拟盘（SIMULATE 硬编码）",
+text(48, 58, "DMT 2.0 — 气候自适应日内交易架构", size=38, bold=True)
+text(48, 98, "5-15 分钟 QQQ/TQQQ · AI 做调度与复盘，不做方向预测 · 验收看最大回撤",
      size=26, fill=C["muted"])
-text(48, 140, "数据", size=24, fill=C["muted"], bold=True)
-text(1640, 140, "复核 / 验证 / 执行", size=24, fill=C["muted"], bold=True)
+text(48, 152, "盘中主回路（台式机 WSL · 本地模型优先 · 云端不进实盘回路）",
+     size=24, fill=C["muted"], bold=True)
 
-# ---------- desktop container ----------
-box(520, 150, 1040, 770, C["core_fill"], C["core_stroke"], sw=3, rx=20)
-text(1040, 195, "台式机 · WSL2（持仓与策略数据不出机器）", size=30, bold=True, anchor="middle")
+# ---------- main flow: five layers ----------
+# x positions: five 400-wide boxes, 68 gaps
+XS = [48, 516, 984, 1452, 1920]
+Y, HGT, BW = 190, 400, 400
 
-# ---------- left: data ----------
-box(48, 170, 400, 130, C["ping_fill"], C["ping_stroke"])
-text(76, 222, "moomoo OpenD", size=30, bold=True)
-text(76, 258, "笔记本 · Tailscale · RSA 加密", size=23)
-text(76, 288, "1h K线 QQQ / TQQQ / SQQQ", size=23)
+def layer(i, title, lines, fill, stroke, badge=None):
+    x = XS[i]
+    box(x, Y, BW, HGT, fill, stroke, sw=2.5)
+    if badge == "ai":
+        ai_badge(x + BW - 52, Y + 44)
+    elif badge == "gear":
+        gear(x + BW - 44, Y + 44, r=16)
+    text(x + 28, Y + 62, title, size=31, bold=True)
+    for j, (ln, muted) in enumerate(lines):
+        text(x + 28, Y + 122 + j * 46, ln, size=24,
+             fill=C["muted"] if muted else None,
+             italic=muted)
 
-box(48, 330, 400, 110, C["ext_fill"], C["ext_stroke"])
-text(76, 380, "yfinance", size=30, bold=True)
-text(76, 416, "回测数据 fallback", size=23)
+layer(0, "1 数据层", [
+    ("moomoo OpenD 5min 线", False),
+    ("QQQ / TQQQ", False),
+    ("特征实时计算：", False),
+    ("效率比 · vol 分位", False),
+    ("VWAP 偏离 · EMA 排列", False),
+    ("时段（开盘/午盘/尾盘）", False),
+], C["ping_fill"], C["ping_stroke"], badge="gear")
 
-box(48, 500, 400, 180, C["comp_fill"], C["comp_stroke"], sw=2)
-gear(410, 532, r=15)
-text(76, 552, "特征与 state 构造", size=29, bold=True)
-text(76, 592, "动量 · 波动 · 成交量", size=23)
-text(76, 626, "state + questions", size=23)
-text(76, 656, "criteria 带宽预先定死", size=23, fill=C["muted"], italic=True)
+layer(1, "2 判定层", [
+    ("规则特征判气候", False),
+    ("趋势 / 震荡 / 高波动", False),
+    ("10:30 首次判定", False),
+    ("切换带滞回防横跳", False),
+    ("透明、可回测复现", True),
+    ("模型判定 = 二期对照", True),
+], C["comp_fill"], C["comp_stroke"], badge="gear")
 
-arrow([(248, 300), (248, 330)])
-arrow([(248, 440), (248, 500)])
-num_badge(248, 470, 1)
+layer(2, "3 调度层", [
+    ("选策略：ORB 突破", False),
+    ("VWAP 均值回归", False),
+    ("EMA 趋势（对照）", False),
+    ("选参数组 + 仓位系数", False),
+    ("气候切换处理旧仓位", False),
+    ("不同气候不同策略/参数", True),
+], C["core_fill"], C["core_stroke"], badge="ai")
 
-# ---------- desktop internals ----------
-# Nemotron (primary)
-box(560, 230, 960, 175, C["comp_fill"], C["comp_stroke"], sw=2)
-ai_badge(1452, 272)
-text(592, 288, "Nemotron 3.5 Decision 8B（主力）", size=32, bold=True)
-text(592, 332, "llama-server :8099 · POST /v1/systemone", size=24)
-text(592, 368, "GGUF Q8_0 · RTX 5070 Ti · P(up/down/flat) + confidence", size=24)
+layer(3, "4 风控层", [
+    ("硬规则，AI 无权放宽", False),
+    ("单日熔断 -2% 停手", False),
+    ("单周 -5% / 累计 -15%", False),
+    ("单笔风险上限", False),
+    ("高波动降仓或停手", False),
+    ("尾盘强平 · 不隔夜", False),
+], C["store_fill"], C["store_stroke"], badge="gear")
 
-# Decider (baseline, installed 2026-12-20)
-box(560, 445, 700, 140, C["comp_fill"], C["comp_stroke"], sw=2)
-ai_badge(1192, 487)
-text(592, 503, "Decider 2B（同题基线 · 已装）", size=30, bold=True)
-text(592, 545, ":8100 · 同一接口形状 · 证明换模型换得值", size=24)
+layer(4, "5 执行层", [
+    ("moomoo OpenD 下单", False),
+    ("先 SIMULATE 跑通管道", False),
+    ("再实盘小钱 $2,500", False),
+    ("熔断线内自动", False),
+    ("超线停手等人工确认", False),
+    ("每单显式 SIMULATE", True),
+], C["ping_fill"], C["ping_stroke"])
 
-# Position rules (deterministic)
-box(560, 625, 960, 255, C["comp_fill"], C["comp_stroke"], sw=2)
-gear(1478, 662, r=15)
-text(592, 682, "仓位规则（确定性代码）", size=30, bold=True)
-text(592, 732, "P(up) ≥ 0.65 → TQQQ 全仓", size=26)
-text(592, 774, "0.55 – 0.65 → QQQ 全仓", size=26)
-text(592, 816, "0.45 – 0.55 → 空仓", size=26)
-text(592, 858, "P(up) ≤ 0.45 → SQQQ 全仓", size=26)
+for i in range(4):
+    arrow([(XS[i] + BW, Y + HGT // 2), (XS[i + 1], Y + HGT // 2)])
 
-# feature -> models (2)
-arrow([(448, 560), (490, 560), (490, 318), (560, 318)])
-num_badge(490, 440, 2)
-arrow([(448, 620), (490, 620), (490, 515), (560, 515)])
-# models -> position rules (4)
-arrow([(1380, 405), (1380, 625)])
-num_badge(1380, 515, 4)
-text(1404, 522, "概率 + 置信度", size=21)
-arrow([(1000, 585), (1000, 625)])
+# ---------- bottom row: log -> review -> backtest ----------
+text(48, 632, "盘后闭环（日志全记录 · 参数建议进回测验证才生效）",
+     size=24, fill=C["muted"], bold=True)
+BY, BH = 715, 200
 
-# ---------- right column ----------
-# OpenRouter escalation review
-box(1640, 170, 712, 130, C["desk_fill"], C["desk_stroke"], dashed=True)
-ai_badge(2284, 212)
-text(1672, 222, "OpenRouter 大模型复核", size=29, bold=True)
-text(1672, 262, "低置信度才升级 · 只复核，不常规调用", size=23)
+box(48, BY, 700, BH, C["store_fill"], C["store_stroke"])
+text(76, BY + 58, "日志全记录", size=29, bold=True)
+text(76, BY + 108, "每根 K 线：特征 · 气候判定 · 调度动作", size=23)
+text(76, BY + 148, "成交 · 权益曲线 · 熔断事件", size=23)
 
-# Cloud five A/B (sanitized only, off-pipeline)
-box(1640, 340, 712, 150, C["ext_fill"], C["ext_stroke"], dashed=True)
-text(1672, 392, "云端五家决策模型 A/B 筛选", size=29, bold=True)
-text(1672, 432, "Gemini Decision 2 · Liquid · Perplexity", size=23)
-text(1672, 464, "Jev · Microsoft-Decision — 脱敏 state，不进管线", size=23)
+box(850, BY, 700, BH, C["core_fill"], C["core_stroke"], sw=2.5)
+ai_badge(850 + 700 - 52, BY + 44)
+text(878, BY + 58, "复盘层（AI 盘后）", size=29, bold=True)
+text(878, BY + 108, "判定对不对 · 哪种气候在亏钱", size=23)
+text(878, BY + 148, "参数建议 · 异常标记给人看", size=23)
 
-# Backtest
-box(1640, 540, 712, 150, C["comp_fill"], C["comp_stroke"], sw=2)
-gear(2314, 572, r=15)
-text(1672, 592, "离线 walk-forward 回测", size=29, bold=True)
-text(1672, 632, "先过关：打败三条基线 + 校准（Brier / ECE）", size=23)
-text(1672, 664, "阈值在验证集上定，测试集只跑一次", size=23)
+box(1652, BY, 700, BH, C["comp_fill"], C["comp_stroke"], sw=2)
+gear(1652 + 700 - 44, BY + 44, r=16)
+text(1680, BY + 58, "回测验证", size=29, bold=True)
+text(1680, BY + 108, "walk-forward · 成本 0.02%-0.05%", size=23)
+text(1680, BY + 148, "验收：调度版回撤 < 单一策略版", size=23)
 
-# Paper trading
-box(1640, 730, 712, 150, C["ping_fill"], C["ping_stroke"])
-text(1672, 782, "纸交易（模拟盘）", size=29, bold=True)
-text(1672, 822, "moomoo OpenD · 每单显式 SIMULATE", size=23)
-text(1672, 854, "全仓单标的 · 固定名义额 · 不碰实盘", size=23)
-
-# Nemotron -> escalation (3, dashed), review back to rules (dashed)
-arrow([(1520, 280), (1640, 280)], dashed=True)
-num_badge(1580, 280, 3)
-# position rules -> backtest (5), backtest -> paper
-arrow([(1520, 615), (1640, 615)])
-num_badge(1580, 615, 5)
-arrow([(1996, 690), (1996, 730)])
-text(2020, 718, "回测过关后", size=21)
-
-# ---------- bottom row ----------
-box(520, 960, 640, 150, C["store_fill"], C["store_stroke"])
-text(552, 1012, "决策记录", size=29, bold=True)
-text(552, 1052, "特征 · 概率 · 置信度 · 复核记录 · 结果", size=23)
-text(552, 1084, "state → 决策 → 结果 = 标注训练集", size=23)
-
-box(1200, 960, 420, 150, C["desk_fill"], C["desk_stroke"], dashed=True)
-ai_badge(1552, 1002)
-text(1232, 1012, "thinktank 离线审计", size=27, bold=True)
-text(1232, 1052, "每日收盘后复核", size=23)
-text(1232, 1084, "不进热循环", size=23)
-
-box(1660, 960, 692, 150, C["comp_fill"], C["comp_stroke"], sw=2)
-gear(2314, 992, r=15)
-text(1692, 1012, "标注积累 → fine-tune", size=29, bold=True)
-text(1692, 1052, "NeMo AutoModel 后训练配方", size=23)
-text(1692, 1084, "模型越用越贴本实验纪律", size=23)
-
-# rules/paper -> records (6)
-arrow([(900, 880), (900, 960)])
-num_badge(900, 920, 6)
-arrow([(1850, 880), (1850, 938), (1020, 938), (1020, 960)], dashed=True)
-# records -> thinktank / fine-tune
-arrow([(1160, 1035), (1200, 1035)], dashed=True)
-arrow([(1620, 1035), (1660, 1035)])
-# fine-tune -> Nemotron loop (bottom lane, up the left side of desktop box)
-arrow([(2006, 1110), (2006, 1145), (484, 1145), (484, 360), (560, 360)], dashed=True)
-text(900, 1138, "后训练权重回本地模型", size=21, fill=C["muted"], anchor="middle")
+# execution -> log (down, then left along lane y=645)
+arrow([(2120, Y + HGT), (2120, 655), (398, 655), (398, BY)])
+num_badge(1250, 655, 6)
+# log -> review -> backtest
+arrow([(748, BY + BH // 2), (850, BY + BH // 2)])
+arrow([(1550, BY + BH // 2), (1652, BY + BH // 2)])
+# backtest -> dispatch (dashed, up into layer 3 bottom)
+arrow([(2002, BY), (2002, 682), (1184, 682), (1184, Y + HGT)], dashed=True)
+text(1590, 708, "验证通过的参数才进调度层", size=21, fill=C["muted"], anchor="middle")
 
 # ---------- caption ----------
-text(48, 1196,
-     "1 每小时 1h K线 → 特征与 state · 2 本地模型同题打分（Nemotron 主力，Decider 基线）· "
-     "3 低置信度升级大模型复核 · 4 概率映射仓位",
+text(48, 990,
+     "1 数据与特征 · 2 规则判定气候 · 3 AI 调度策略/参数/仓位 · 4 风控硬规则拦截 · 5 OpenD 执行",
      size=26)
-text(48, 1232,
-     "5 回测打败三条基线并校准过关后才进纸交易 · 6 决策全记录：离线审计 + 标注积累 fine-tune 回本地模型",
+text(48, 1030,
+     "6 全记录进日志：盘后 AI 复盘归因，参数建议经回测验证后才回调度层",
      size=26)
+text(48, 1086,
+     "DMT 1.0（决策模型方向预测）已封存：七模型两时距无信号，见 docs/v1/ 归档与复测靶子。",
+     size=24, fill=C["muted"], italic=True)
 
 # ---------- legend ----------
 def text_w(s, size):
-    # CJK chars ~1.0em, latin ~0.52em
     return sum(size if ord(ch) > 0x2E7F else size * 0.60 for ch in s)
 
 
@@ -246,12 +223,12 @@ lx, ly = 48, 1306
 add(f'<rect x="{lx}" y="{ly - 26}" width="52" height="32" rx="16" fill="{C["ai_fill"]}" />')
 text(lx + 26, ly - 4, "AI", size=22, fill="#FFFFFF", bold=True, anchor="middle")
 lx += 52 + 10
-t = "决策/大模型"
+t = "AI 调度/复盘"
 text(lx, ly, t, size=22)
 lx += text_w(t, 22) + 34
 gear(lx + 14, ly - 10, r=14)
 lx += 32 + 10
-t = "确定性代码"
+t = "确定性代码/硬规则"
 text(lx, ly, t, size=22)
 lx += text_w(t, 22) + 34
 add(f'<line x1="{lx}" y1="{ly - 9}" x2="{lx + 56}" y2="{ly - 9}" stroke="{C["ink"]}"'
@@ -263,11 +240,11 @@ lx += text_w(t, 22) + 34
 add(f'<line x1="{lx}" y1="{ly - 9}" x2="{lx + 56}" y2="{ly - 9}" stroke="{C["muted"]}"'
     f' stroke-width="3" stroke-dasharray="11 7" marker-end="url(#arr-d)" />')
 lx += 70 + 10
-t = "可选 / 离线"
+t = "验证后生效"
 text(lx, ly, t, size=22)
 lx += text_w(t, 22) + 34
-for fill, label in [(C["core_stroke"], "台式机本地"), (C["ping_stroke"], "moomoo"),
-                    (C["store_stroke"], "记录存储"), (C["desk_stroke"], "云端复核/审计")]:
+for fill, label in [(C["ping_stroke"], "moomoo/OpenD"), (C["core_stroke"], "AI 层"),
+                    (C["store_stroke"], "风控/记录")]:
     add(f'<rect x="{lx}" y="{ly - 26}" width="24" height="24" rx="5" fill="{fill}" />')
     lx += 24 + 8
     text(lx, ly, label, size=22)

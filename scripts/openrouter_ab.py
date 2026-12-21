@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """OpenRouter sanitized A/B: cloud five + local two, same states, same question.
 
-Plan: openrouter-ab-plan.md. Stdlib only, so the same script runs on the
+Plan: docs/v1/openrouter-ab-plan.md. Stdlib only, so the same script runs on the
 desktop (local arms 8099/8100) and anywhere else (cloud arms).
 
 Usage:
@@ -31,7 +31,7 @@ CSV_PATH = os.path.join(ROOT, "data", "yfinance_1h_2y.csv")
 STATES_PATH = os.path.join(ROOT, "data", "ab-states-v0.jsonl")
 CACHE_DIR = os.path.join(ROOT, "results", "ab-cache")
 
-FLAT_BAND = 0.0005  # +-0.05%, frozen in openrouter-ab-plan.md
+FLAT_BAND = 0.0005  # +-0.05%, frozen in docs/v1/openrouter-ab-plan.md
 N_STATES = 1000
 LABELS = ["up", "down", "flat"]
 
